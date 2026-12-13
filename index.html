@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KM0x404 // COMMAND CENTER</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            user-select: none; -webkit-user-drag: none; cursor: crosshair;
+        }
+
+        body {
+            background-color: #030000;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #matrix-canvas {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1; opacity: 0.15;
+        }
+
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle, transparent 20%, rgba(0,0,0,0.95) 90%);
+            z-index: 0; pointer-events: none;
+        }
+
+        /* --- GİRİŞ EKRANI --- */
+        #boot-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050000; z-index: 1000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 1s ease, transform 1s ease;
+        }
+
+        .glitch-title {
+            font-family: 'Orbitron', sans-serif; font-size: 5rem; font-weight: 900;
+            color: #ff0000; text-transform: uppercase; position: relative;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8), 0 0 40px rgba(255, 0, 0, 0.4);
+            animation: glitchAnim 2s infinite;
+        }
+
+        .glitch-title::before, .glitch-title::after {
+            content: 'KM0X404'; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #050000;
+        }
+        .glitch-title::before { left: 2px; text-shadow: -2px 0 #0ff; animation: glitchBefore 1s infinite linear alternate-reverse; }
+        .glitch-title::after { left: -2px; text-shadow: 2px 0 #f0f; animation: glitchAfter 1.5s infinite linear alternate-reverse; }
+
+        @keyframes glitchAnim { 0%, 100% { transform: translate(0); } 20% { transform: translate(-5px, 5px); } 40% { transform: translate(-5px, -5px); } 60% { transform: translate(5px, 5px); } 80% { transform: translate(5px, -5px); } }
+        @keyframes glitchBefore { 0% { clip-path: inset(20% 0 80% 0); } 100% { clip-path: inset(80% 0 20% 0); } }
+        @keyframes glitchAfter { 0% { clip-path: inset(80% 0 20% 0); } 100% { clip-path: inset(20% 0 80% 0); } }
+
+        .boot-logs {
+            margin-top: 30px; font-family: 'Share Tech Mono', monospace;
+            color: #ff0000; font-size: 1rem; text-align: left; width: 450px;
+        }
+        .boot-logs div { margin-bottom: 5px; opacity: 0; animation: fadeIn 0.1s forwards; }
+        .boot-logs .error { color: #fff; font-weight: bold; }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        #enter-btn {
+            margin-top: 40px; background: transparent; border: 2px solid #ff0000; color: #ff0000;
+            padding: 15px 40px; font-family: 'Orbitron', sans-serif; font-size: 1.5rem;
+            letter-spacing: 5px; cursor: pointer; display: none; transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2); animation: pulseRed 2s infinite;
+        }
+        @keyframes pulseRed { 0%, 100% { box-shadow: 0 0 20px rgba(255,0,0,0.2); } 50% { box-shadow: 0 0 40px rgba(255,0,0,0.8); } }
+        #enter-btn:hover { background: #ff0000; color: #000; box-shadow: 0 0 50px #ff0000; }
+
+        /* --- ANA İÇERİK --- */
+        .container {
+            display: none; opacity: 0; transition: opacity 1.5s ease;
+            z-index: 10; position: relative; width: 100%; justify-content: center; padding: 20px;
+        }
+
+        .cyber-card {
+            background: rgba(2, 2, 5, 0.85);
+            border: 1px solid rgba(0, 255, 255, 0.1);
+            border-top: 1px solid rgba(0, 255, 255, 0.5);
+            border-left: 1px solid rgba(0, 255, 255, 0.5);
+            padding: 40px 60px;
+            position: relative; max-width: 950px; width: 100%;
+            box-shadow: 0 0 60px rgba(0,0,0,0.9), inset 0 0 40px rgba(0, 255, 255, 0.03);
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+            transition: all 0.5s ease;
+        }
+
+        .cyber-card.music-playing {
+            box-shadow: 0 0 100px rgba(0, 255, 255, 0.15), inset 0 0 50px rgba(0, 255, 255, 0.1);
+            border-color: #0ff;
+            animation: borderPulse 3s infinite alternate;
+        }
+        @keyframes borderPulse { 0% { border-color: rgba(0, 255, 255, 0.3); } 100% { border-color: rgba(0, 255, 255, 0.8); } }
+
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2); padding-bottom: 15px; margin-bottom: 25px;
+            font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: #0ff;
+            transition: all 0.5s ease;
+        }
+
+        .header-dots span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+        .dot-red { background: #ff0000; box-shadow: 0 0 5px #ff0000; }
+        .dot-yellow { background: #ffcc00; box-shadow: 0 0 5px #ffcc00; }
+        .dot-green { background: #00ff00; box-shadow: 0 0 5px #00ff00; }
+
+        #top-left-status {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(0, 0, 0, 0.8); border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 5px 15px; border-radius: 3px; color: #fff;
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background-color: #ff3333; box-shadow: 0 0 10px #ff3333; }
+        .status-dot.online { background-color: #00ff00; box-shadow: 0 0 10px #00ff00; }
+
+        .search-panel {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(0, 0, 0, 0.8); border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 5px 10px; border-radius: 3px; transition: all 0.3s ease;
+        }
+        .search-panel input {
+            background: transparent; border: none; outline: none;
+            color: #0ff; font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; width: 150px;
+        }
+        .search-panel input::placeholder { color: #555; }
+        .search-panel button {
+            background: transparent; border: none; color: #0ff;
+            cursor: pointer; font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem; transition: color 0.3s;
+        }
+        .search-panel button:hover { color: #fff; text-shadow: 0 0 10px #0ff; }
+        .search-panel:hover { box-shadow: 0 0 15px rgba(0, 255, 255, 0.2); }
+
+        /* --- PROFİL BÖLÜMÜ --- */
+        .profile-core { display: flex; flex-direction: column; align-items: center; margin-bottom: 30px; transition: all 0.5s ease; }
+        
+        .avatar-container { position: relative; width: 150px; height: 150px; margin-bottom: 15px; transition: all 0.5s ease; }
+        .avatar-container::before {
+            content: ''; position: absolute; top: -8px; left: -8px; right: -8px; bottom: -8px;
+            border-radius: 50%; background: conic-gradient(from 0deg, transparent, #0ff, transparent, #0ff, transparent);
+            animation: spin 2.5s linear infinite; z-index: -1; filter: drop-shadow(0 0 15px #0ff);
+            transition: all 0.5s ease;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .avatar { width: 100%; height: 100%; border-radius: 50%; border: 3px solid #000; object-fit: cover; position: relative; z-index: 2; filter: grayscale(0.8) contrast(1.2); transition: all 0.5s ease; }
+
+        .name {
+            font-family: 'Orbitron', sans-serif; font-size: 2.5rem; font-weight: 900;
+            letter-spacing: 5px; color: #fff; text-transform: uppercase; text-shadow: 0 0 10px #0ff, 0 0 30px rgba(0,255,255,0.5);
+            text-align: center; transition: all 0.5s ease;
+        }
+        .title-code {
+            font-family: 'Share Tech Mono', monospace; font-size: 1rem; color: #0ff;
+            letter-spacing: 4px; background: rgba(0, 255, 255, 0.05); display: inline-block;
+            padding: 5px 15px; border: 1px solid rgba(0, 255, 255, 0.2); margin-top: 5px; transition: all 0.5s ease;
+        }
+
+        /* --- SİSTEM PANELLERİ --- */
+        .sys-dashboard { transition: all 0.5s ease; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px; }
+
+        .sys-panel {
+            background: rgba(0,0,0,0.6); border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 20px; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .sys-row { display: flex; justify-content: space-between; color: #888; transition: color 0.3s; }
+        .sys-row span:last-child { color: #0ff; font-weight: bold; }
+        .sys-row:hover { color: #fff; text-shadow: 0 0 5px #fff; }
+
+        .bar-container { width: 100px; height: 6px; background: #111; border-radius: 3px; overflow: hidden; margin-top: 4px;}
+        .bar-fill { height: 100%; background: #0ff; box-shadow: 0 0 10px #0ff; animation: load 2s infinite alternate; }
+        @keyframes load { 0% { width: 20%; } 100% { width: 85%; } }
+
+        .terminal-links { display: flex; flex-direction: column; gap: 15px; }
+
+        .term-link {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 15px 25px; background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 255, 255, 0.2); border-left: 4px solid #0ff;
+            color: #fff; text-decoration: none; font-family: 'Share Tech Mono', monospace;
+            transition: all 0.3s ease; position: relative; overflow: hidden;
+        }
+
+        .term-link span { font-size: 0.8rem; color: #888; letter-spacing: 2px; transition: all 0.3s; display: block; }
+        .term-link strong { font-size: 1.1rem; color: #fff; letter-spacing: 3px; transition: all 0.3s; display: block; }
+        .term-link svg { width: 30px; height: 30px; fill: #0ff; filter: drop-shadow(0 0 5px #0ff); transition: all 0.5s ease; }
+
+        .term-link:hover {
+            border-color: #0ff; background: rgba(0, 255, 255, 0.05);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2); transform: translateX(5px);
+        }
+        .term-link:hover span { color: #0ff; transform: translateX(5px); }
+        .term-link:hover strong { color: #fff; text-shadow: 0 0 10px #0ff; transform: translateX(5px); }
+        .term-link:hover svg { transform: rotate(360deg) scale(1.2); fill: #fff; }
+
+        .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 15px; }
+
+        .languages-list { display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; }
+        .lang-badge {
+            font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: #0ff;
+            padding: 5px 12px; border: 1px solid rgba(0, 255, 255, 0.3);
+            background: rgba(0, 255, 255, 0.05); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .lang-badge:hover {
+            background: #0ff; color: #000; box-shadow: 0 0 15px #0ff;
+            transform: translateY(-5px) scale(1.1);
+        }
+
+        .live-terminal {
+            background: rgba(0,0,0,0.8); border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px; font-family: 'Share Tech Mono', monospace; font-size: 0.75rem;
+            color: #00ff00; height: 80px; overflow: hidden; line-height: 1.4;
+            position: relative; box-shadow: inset 0 0 20px rgba(0,255,0,0.05);
+        }
+
+        .status-bar {
+            border-top: 1px solid rgba(0, 255, 255, 0.2);
+            padding-top: 15px; display: flex; justify-content: space-between; align-items: center;
+            font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; color: #888;
+            transition: all 0.5s ease;
+        }
+
+        .status-item { display: flex; align-items: center; gap: 8px; }
+        .blink-dot {
+            width: 8px; height: 8px; background-color: #00ff00;
+            border-radius: 50%; box-shadow: 0 0 10px #00ff00; animation: blinkGreen 1.5s infinite;
+        }
+        @keyframes blinkGreen { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+        .status-highlight { color: #0ff; font-weight: bold; }
+
+        /* --- ÖZEL SYS MODU --- */
+        .sys-mode-active .sys-dashboard { display: none; } 
+        .sys-mode-active .card-header { border-bottom: none; justify-content: center; } 
+        .sys-mode-active .status-bar { display: none; } 
+        .sys-mode-active .header-dots { display: none; } 
+        
+        /* SYS modunda avatarın etrafındaki dönen halkayı kapatıyoruz */
+        .sys-mode-active .avatar-container { width: 250px; height: 250px; margin-top: 10px; }
+        .sys-mode-active .avatar-container::before { display: none; } 
+        
+        .sys-mode-active .avatar { 
+            border: none; 
+            border-radius: 0; 
+            filter: grayscale(1) contrast(1.5) drop-shadow(0 0 20px rgba(255,255,255,0.2)); 
+            object-fit: contain; 
+        }
+        
+        .sys-mode-active .name { 
+            color: #ffcc00; 
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.3); 
+            letter-spacing: 2px;
+            font-size: 2rem; 
+        }
+        
+        .sys-mode-active .title-code {
+            background: transparent;
+            border: 1px solid #ffcc00; color: #ffcc00;
+            border-radius: 20px; padding: 5px 25px;
+            box-shadow: 0 0 10px rgba(255, 204, 0, 0.2);
+        }
+
+        .sys-skills {
+            display: none; 
+            justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 20px;
+            max-width: 450px; margin-left: auto; margin-right: auto;
+        }
+        
+        .sys-mode-active .sys-skills { display: flex; } 
+        .sys-mode-active .bottom-grid { display: none; } 
+
+        .sys-skill-badge {
+            font-family: 'Rajdhani', sans-serif; font-size: 0.9rem; font-weight: 700;
+            color: #ccc; padding: 8px 16px; border: 1px solid #333;
+            border-radius: 8px; background: #111; letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        .sys-skill-badge:hover { border-color: #ffcc00; color: #fff; }
+
+        #music-btn {
+            position: fixed; top: 30px; right: 30px; z-index: 50;
+            background: #000; border: 1px solid rgba(0, 255, 255, 0.3);
+            color: #0ff; padding: 15px; cursor: pointer; display: none; transition: all 0.3s ease;
+        }
+        #music-btn:hover { background: rgba(0, 255, 255, 0.1); box-shadow: 0 0 30px rgba(0, 255, 255, 0.5); transform: scale(1.1); }
+
+        /* Müzik Dalgası */
+        #visualizer-container {
+            position: fixed; bottom: 0; left: 0; width: 100vw; height: 40px;
+            display: flex; align-items: flex-end; justify-content: center;
+            z-index: 50; pointer-events: none; opacity: 0; transition: opacity 0.5s;
+            padding: 0 5px; gap: 3px;
+        }
+        #visualizer-container.playing { opacity: 0.9; }
+        .visualizer-bar { flex: 1; background: #0ff; box-shadow: 0 0 10px #0ff; border-radius: 2px 2px 0 0; height: 5px; }
+        
+        #visualizer-container.playing .visualizer-bar:nth-child(1) { animation: wave 0.6s infinite alternate ease-in-out; }
+        #visualizer-container.playing .visualizer-bar:nth-child(2) { animation: wave 0.9s infinite alternate ease-in-out 0.1s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(3) { animation: wave 0.7s infinite alternate ease-in-out 0.2s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(4) { animation: wave 1.1s infinite alternate ease-in-out 0.15s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(5) { animation: wave 0.8s infinite alternate ease-in-out 0.3s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(6) { animation: wave 1.0s infinite alternate ease-in-out 0.05s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(7) { animation: wave 0.5s infinite alternate ease-in-out 0.25s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(8) { animation: wave 0.95s infinite alternate ease-in-out 0.35s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(9) { animation: wave 0.75s infinite alternate ease-in-out 0.12s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(10) { animation: wave 1.05s infinite alternate ease-in-out 0.28s; }
+        #visualizer-container.playing .visualizer-bar:nth-child(n+11) { animation: wave 0.8s infinite alternate ease-in-out; }
+
+        @keyframes wave {
+            0% { height: 5%; opacity: 0.4; }
+            100% { height: 100%; opacity: 1; box-shadow: 0 0 15px #0ff, 0 0 30px #0ff; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+    <div class="vignette"></div>
+
+    <audio id="bg-music" loop>
+        <source src="muzik.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="boot-screen">
+        <div class="glitch-title">KM0X404</div>
+        <div class="boot-logs" id="boot-logs"></div>
+        <button id="enter-btn" onclick="enterSite()">INITIALIZE SYSTEM</button>
+    </div>
+
+    <div id="music-btn" onclick="toggleMusic()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+    </div>
+
+    <div id="visualizer-container"></div>
+
+    <div class="container" id="main">
+        <div class="cyber-card" id="cyber-card">
+            
+            <div class="card-header">
+                <div class="header-dots">
+                    <span class="dot-red"></span>
+                    <span class="dot-yellow"></span>
+                    <span class="dot-green"></span>
+                    <span style="margin-left: 10px; color: #555;">SYS.ROOT@KM0X404</span>
+                </div>
+                <div id="top-left-status">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">CONNECTING...</span>
+                </div>
+                
+                <div class="search-panel">
+                    <span>> SYS_</span>
+                    <input type="text" id="discord-search" placeholder="ID veya SYS..." onkeypress="handleSearch(event)">
+                    <button onclick="executeSearch()">ARA</button>
+                </div>
+            </div>
+
+            <div class="profile-core" id="profile-core">
+                <div class="avatar-container">
+                    <img src="" class="avatar" id="avatar">
+                </div>
+                <h2 class="name" id="main-name">KM0x404</h2>
+                <p class="title-code" id="main-title">// LEAD SYSTEM ARCHITECT</p>
+            </div>
+
+            <div class="sys-dashboard" id="sys-dashboard">
+                <div class="dashboard-grid">
+                    <div class="sys-panel">
+                        <div class="sys-row"><span>> TARGET IP</span><span id="user-ip">SCANNING...</span></div>
+                        <div class="sys-row"><span>> DEVICE OS</span><span id="user-os">DETECTING...</span></div>
+                        <div class="sys-row">
+                            <span>> CPU LOAD</span><span id="cpu-load-text">0%</span>
+                            <div class="bar-container"><div class="bar-fill" id="cpu-bar" style="width: 0%;"></div></div>
+                        </div>
+                        <div class="sys-row"><span>> CORES</span><span id="cpu-cores">-</span></div>
+                        <div class="sys-row"><span>> FIREWALL</span><span style="color: #00ff00;">BYPASSED</span></div>
+                    </div>
+
+                    <div class="terminal-links">
+                        <a href="https://github.com/KM0x404" target="_blank" class="term-link">
+                            <div>
+                                <span>[ DIRECTORY ]</span>
+                                <strong>GITHUB</strong>
+                            </div>
+                            <svg viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        </a>
+                        <a href="https://discord.com/users/1488647202493563122" target="_blank" class="term-link">
+                            <div>
+                                <span>[ COMMS LINK ]</span>
+                                <strong>DISCORD</strong>
+                            </div>
+                            <svg viewBox="0 0 24 24"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="bottom-grid">
+                    <div class="languages-list">
+                        <span class="lang-badge">C++</span>
+                        <span class="lang-badge">Python</span>
+                        <span class="lang-badge">C#</span>
+                        <span class="lang-badge">JavaScript</span>
+                        <span class="lang-badge">Assembly</span>
+                        <span class="lang-badge">SQL</span>
+                        <span class="lang-badge">Rust</span>
+                        <span class="lang-badge">Go</span>
+                        <span class="lang-badge" style="color: #ffcc00; border-color: rgba(255, 204, 0, 0.4); background: rgba(255, 204, 0, 0.05);">Reverse Engineering</span>
+                        <span class="lang-badge" style="color: #ffcc00; border-color: rgba(255, 204, 0, 0.4); background: rgba(255, 204, 0, 0.05);">AI Development</span>
+                    </div>
+                    <div class="live-terminal" id="live-terminal">
+                        > Awaiting input...
+                    </div>
+                </div>
+            </div>
+
+            <div class="sys-skills" id="sys-skills">
+                <span class="sys-skill-badge">HTML</span>
+                <span class="sys-skill-badge">CSS</span>
+                <span class="sys-skill-badge">REACT</span>
+                <span class="sys-skill-badge">JAVASCRIPT</span>
+                <span class="sys-skill-badge">NODE.JS</span>
+                <span class="sys-skill-badge">PYTHON</span>
+                <span class="sys-skill-badge">C++</span>
+                <span class="sys-skill-badge">C#</span>
+            </div>
+
+            <div class="status-bar">
+                <div class="status-item">
+                    <span>> DEV STATUS:</span>
+                </div>
+                <div class="status-item">
+                    <div class="blink-dot"></div>
+                    <span class="status-highlight">LEARNING PHASE</span> // ÖĞRENME AŞAMASINDA
+                </div>
+                <div class="status-item">
+                    <span>KM0X404 © 2026</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // KORUMA
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123) return false;
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false;
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) return false;
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) return false;
+            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
+        };
+
+        // MATRIX ARKA PLAN
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+        for (let x = 0; x < columns; x++) drops[x] = 1;
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0ff';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // BOOT LOGLARI
+        const bootLogs = [
+            "> [!] INITIALIZING UNAUTHORIZED ACCESS",
+            "> [-] INJECTING PAYLOAD...",
+            "> [+] ROOTKIT DEPLOYED SUCCESSFULLY",
+            "> [!] BYPASSING FIREWALL... DONE",
+            "> [x] SYSTEM HIJACKED.",
+            "> WELCOME TO THE MAINFRAME."
+        ];
+
+        const logsContainer = document.getElementById('boot-logs');
+        const enterBtn = document.getElementById('enter-btn');
+        let lineIndex = 0;
+
+        function typeLog() {
+            if (lineIndex < bootLogs.length) {
+                let div = document.createElement('div');
+                div.innerText = bootLogs[lineIndex];
+                if (bootLogs[lineIndex].includes('[x]') || bootLogs[lineIndex].includes('[!]')) div.classList.add('error');
+                logsContainer.appendChild(div);
+                lineIndex++;
+                setTimeout(typeLog, Math.random() * 400 + 150);
+            } else {
+                enterBtn.style.display = 'block';
+            }
+        }
+        setTimeout(typeLog, 1000);
+
+        // GÖRSEL EFEKT
+        const visualizerContainer = document.getElementById('visualizer-container');
+        for (let i = 0; i < 32; i++) {
+            const bar = document.createElement('div');
+            bar.classList.add('visualizer-bar');
+            visualizerContainer.appendChild(bar);
+        }
+
+        // MÜZİK
+        const music = document.getElementById('bg-music');
+        const profileCard = document.getElementById('cyber-card');
+        let isPlaying = false;
+
+        function toggleMusic() {
+            if (isPlaying) {
+                music.pause();
+                profileCard.classList.remove('music-playing');
+                visualizerContainer.classList.remove('playing');
+            } else {
+                music.play();
+                profileCard.classList.add('music-playing');
+                visualizerContainer.classList.add('playing');
+            }
+            isPlaying = !isPlaying;
+        }
+
+        // KULLANICI BİLGİLERİ
+        async function fetchUserInfo() {
+            try {
+                const ipRes = await fetch('https://api.ipify.org?format=json');
+                const ipData = await ipRes.json();
+                document.getElementById('user-ip').innerText = ipData.ip;
+            } catch (e) {
+                document.getElementById('user-ip').innerText = "HIDDEN";
+            }
+
+            const userAgent = navigator.userAgent;
+            let os = "UNKNOWN";
+            if (userAgent.indexOf("Win") != -1) os = "WINDOWS";
+            else if (userAgent.indexOf("Mac") != -1) os = "MACOS";
+            else if (userAgent.indexOf("Linux") != -1) os = "LINUX";
+            else if (userAgent.indexOf("Android") != -1) os = "ANDROID";
+            else if (userAgent.indexOf("like Mac") != -1) os = "IOS";
+            
+            document.getElementById('user-os').innerText = os;
+            document.getElementById('cpu-cores').innerText = navigator.hardwareConcurrency || "UNKNOWN";
+
+            const cpuText = document.getElementById('cpu-load-text');
+            const cpuBar = document.getElementById('cpu-bar');
+
+            setInterval(() => {
+                const load = Math.floor(Math.random() * 75) + 10;
+                cpuText.innerText = `${load}%`;
+                cpuBar.style.width = `${load}%`;
+                
+                if(load > 70) {
+                    cpuBar.style.background = '#ff0000';
+                    cpuBar.style.boxShadow = '0 0 10px #ff0000';
+                } else {
+                    cpuBar.style.background = '#0ff';
+                    cpuBar.style.boxShadow = '0 0 10px #0ff';
+                }
+            }, 1500);
+        }
+
+        // GİRİŞ
+        function enterSite() {
+            const boot = document.getElementById('boot-screen');
+            const main = document.getElementById('main');
+            const musicBtn = document.getElementById('music-btn');
+
+            music.volume = 0.6; 
+            
+            music.play().then(() => {
+                isPlaying = true;
+                profileCard.classList.add('music-playing');
+                visualizerContainer.classList.add('playing');
+            }).catch(e => console.log("Ses engellendi."));
+
+            boot.style.opacity = '0';
+            setTimeout(() => {
+                boot.style.display = 'none';
+                main.style.display = 'flex';
+                musicBtn.style.display = 'block';
+                setTimeout(() => { main.style.opacity = '1'; }, 100);
+                
+                fetchUserInfo();
+            }, 1000);
+        }
+
+        // CANLI TERMINAL
+        const terminal = document.getElementById('live-terminal');
+        const sysMessages = [
+            "> Scanning ports... 22, 80, 443 OPEN",
+            "> Handshake established.",
+            "> Decrypting packets... [OK]",
+            "> Injection successful.",
+            "> Bypassing security protocols...",
+            "> Accessing root directory...",
+            "> Data exfiltration in progress...",
+            "> System locked."
+        ];
+        let msgIndex = 0;
+
+        setInterval(() => {
+            if (terminal.offsetParent !== null) {
+                const newMsg = document.createElement('div');
+                newMsg.innerText = sysMessages[msgIndex];
+                terminal.appendChild(newMsg);
+                if(terminal.childNodes.length > 4) terminal.removeChild(terminal.firstChild);
+                msgIndex = (msgIndex + 1) % sysMessages.length;
+            }
+        }, 2500);
+
+        // --- LANYARD API VE ARAMA SİSTEMİ ---
+        let currentDiscordID = "1488647202493563122"; // Varsayılan ID
+
+        function handleSearch(event) {
+            if (event.key === "Enter") executeSearch();
+        }
+
+        function executeSearch() {
+            const input = document.getElementById('discord-search').value.trim();
+            if (!input) return; 
+
+            const card = document.getElementById('cyber-card');
+
+            // ÖZEL SYS MODU KONTROLÜ
+            if (input.toUpperCase() === "SYS" || input === "1463597892462972969") {
+                currentDiscordID = "1463597892462972969"; 
+                
+                card.classList.add('sys-mode-active');
+                
+                document.getElementById('main-name').innerText = "EN BÜYÜK YAZILIMCI";
+                document.getElementById('main-title').innerText = "DEVELOPER";
+                
+                document.getElementById('status-text').innerText = "ROOT ACCESS";
+                document.getElementById('status-text').style.color = '#ffcc00';
+                document.getElementById('status-dot').style.background = '#ffcc00';
+                document.getElementById('status-dot').style.boxShadow = '0 0 10px #ffcc00';
+
+            } else {
+                card.classList.remove('sys-mode-active');
+                currentDiscordID = input; 
+                document.getElementById('main-name').innerText = "UNKNOWN_USER";
+                document.getElementById('main-title').innerText = "// TARGET ACQUIRED";
+            }
+
+            // Ne olursa olsun, Lanyard API'sinden pp'yi çek
+            fetchTargetDiscordData(currentDiscordID);
+            
+            const newMsg = document.createElement('div');
+            newMsg.innerText = `> SYS: Target ${currentDiscordID} loaded.`;
+            terminal.appendChild(newMsg);
+            if(terminal.childNodes.length > 4) terminal.removeChild(terminal.firstChild);
+        }
+
+        async function fetchTargetDiscordData(targetID) {
+            try {
+                const res = await fetch(`https://api.lanyard.rest/v1/users/${targetID}`);
+                const data = await res.json();
+                const dot = document.getElementById('status-dot');
+                const text = document.getElementById('status-text');
+                const avatarImg = document.getElementById('avatar');
+
+                if(data.success) {
+                    const user = data.data.discord_user;
+                    const status = data.data.discord_status;
+                    
+                    // Lanyard'dan gelen gerçek pp'yi çek
+                    if (user.avatar) {
+                        const isAnimated = user.avatar.startsWith('a_');
+                        const ext = isAnimated ? 'gif' : 'png';
+                        avatarImg.src = `https://cdn.discordapp.com/avatars/${targetID}/${user.avatar}.${ext}?size=256`;
+                    } else {
+                        avatarImg.src = `https://cdn.discordapp.com/embed/avatars/0.png`;
+                    }
+
+                    if (status === 'online') { dot.classList.add('online'); text.innerText = 'ONLINE'; text.style.color = '#00ff00'; }
+                    else if (status === 'idle') { dot.style.background = '#ffcc00'; dot.style.boxShadow = '0 0 10px #ffcc00'; text.innerText = 'IDLE'; text.style.color = '#ffcc00'; }
+                    else if (status === 'dnd') { dot.style.background = '#ff0000'; dot.style.boxShadow = '0 0 10px #ff0000'; text.innerText = 'DND'; text.style.color = '#ff0000'; }
+                    else { text.innerText = 'OFFLINE'; text.style.color = '#888'; }
+                } else {
+                    avatarImg.src = `https://cdn.discordapp.com/embed/avatars/0.png`;
+                    text.innerText = 'NOT_FOUND';
+                    text.style.color = '#ff0000';
+                }
+            } catch (e) {
+                document.getElementById('status-text').innerText = "CONNECTION ERROR";
+            }
+        }
+
+        fetchTargetDiscordData(currentDiscordID);
+        setInterval(() => fetchTargetDiscordData(currentDiscordID), 10000);
+    </script>
+</body>
+</html>
